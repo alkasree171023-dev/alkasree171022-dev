@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gauss Elimination Calculator</title>
+<style>
+:root{--bg:#f4f6fb;--card:#fff;--ink:#172033;--muted:#647089;--accent:#5b5ce2;--line:#e3e7f0}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:linear-gradient(120deg,#25265f,#5556d8);color:white;padding:34px 18px;text-align:center}
+header h1{margin:0 0 8px;font-size:clamp(25px,5vw,38px)}header p{margin:0;color:#e0e2ff}
+main{max-width:950px;margin:28px auto;padding:0 16px 45px}.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;margin-bottom:18px;box-shadow:0 8px 24px #26345a0b}
+h2{font-size:19px;margin:0 0 15px}.controls{display:flex;gap:12px;align-items:end;flex-wrap:wrap}
+label{display:block;font-size:13px;font-weight:700;color:var(--muted);margin-bottom:7px}
+select,input{font:inherit;border:1px solid #ccd3e2;border-radius:8px;padding:10px;min-width:65px;background:white;color:var(--ink)}
+button{border:0;border-radius:9px;padding:11px 17px;font-weight:700;cursor:pointer;background:var(--accent);color:white}
+button.secondary{background:#eceeff;color:#3839a5}button:hover{filter:brightness(.96)}
+#matrix{display:grid;gap:8px;overflow-x:auto;padding:4px 0}.cell{width:100%;min-width:48px;text-align:center}
+.matrix-row{display:grid;gap:8px;align-items:center}.equals{font-weight:bold;color:var(--muted);padding-left:4px}
+.hint{font-size:13px;color:var(--muted);margin-top:10px}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.result{line-height:1.65}.step{border-left:3px solid var(--accent);padding:10px 13px;margin:12px 0;background:#f7f7ff;border-radius:0 8px 8px 0;overflow-wrap:anywhere}
+.solution{display:inline-block;background:#e9f8ef;color:#17643b;padding:8px 12px;border-radius:8px;margin:5px 6px 5px 0;font-weight:700}
+.error{color:#b42318;background:#fff1f0;padding:12px;border-radius:8px}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:10px}
+@media(max-width:520px){.panel{padding:17px}.controls{align-items:stretch}.controls>div{flex:1}button{width:100%}}
+</style>
+</head>
+<body>
+<header><h1>Gauss Elimination Calculator</h1><p>Solve systems of linear equations step by step</p></header>
+<main>
+<section class="panel">
+<h2>1. Choose matrix size</h2>
+<div class="controls">
+<div><label for="size">Number of equations / variables</label><select id="size"><option>2</option><option selected>3</option><option>4</option><option>5</option><option>6</option></select></div>
+<button class="secondary" id="build">Create matrix</button>
+</div>
+<p class="hint">Enter the coefficients of each equation and the value after the equals sign.</p>
+</section>
+<section class="panel">
+<h2>2. Enter your equations</h2>
+<div id="matrix"></div>
+<div class="actions"><button id="solve">Solve equations</button><button class="secondary" id="example">Load example</button><button class="secondary" id="clear">Clear</button></div>
+</section>
+<section class="panel" id="output" aria-live="polite">
+<h2>3. Solution and working</h2><p class="hint">Your row operations and final answer will appear here.</p>
+</section>
+</main>
+<footer>Gauss Elimination Calculator · Educational project</footer>
+<script>
+const sizeEl=document.getElementById('size'), matrixEl=document.getElementById('matrix'), output=document.getElementById('output');
+function build(values){
+ const n=Number(sizeEl.value);matrixEl.innerHTML='';
+ for(let i=0;i<n;i++){
+  const row=document.createElement('div');row.className='matrix-row';row.style.gridTemplateColumns=`repeat(${n},minmax(48px,1fr)) 18px minmax(48px,1fr)`;
+  for(let j=0;j<n;j++){const input=document.createElement('input');input.className='cell';input.type='number';input.step='any';input.placeholder=`a${i+1}${j+1}`;input.value=values?.[i]?.[j]??'';input.setAttribute('aria-label',`Equation ${i+1}, coefficient ${j+1}`);row.appendChild(input)}
+  const eq=document.createElement('span');eq.className='equals';eq.textContent='=';row.appendChild(eq);
+  const rhs=document.createElement('input');rhs.className='cell';rhs.type='number';rhs.step='any';rhs.placeholder='b';rhs.value=values?.[i]?.[n]??'';rhs.setAttribute('aria-label',`Equation ${i+1}, right hand side`);row.appendChild(rhs);
+  matrixEl.appendChild(row);
+ }
+ output.innerHTML='<h2>3. Solution and working</h2><p class="hint">Your row operations and final answer will appear here.</p>';
+}
+function getMatrix(){
+ const rows=[...matrixEl.children],n=Number(sizeEl.value);
+ return rows.map(row=>[...row.querySelectorAll('input')].map(x=>x.value.trim()===''?NaN:Number(x.value)));
+}
+function fmt(x){if(Math.abs(x)<1e-10)x=0;return Number(x.toFixed(6)).toString()}
+function solve(){
+ const a=getMatrix(),n=a.length;
+ if(a.some(r=>r.some(x=>!Number.isFinite(x)))){output.innerHTML='<h2>3. Solution and working</h2><p class="error">Please enter a valid number in every box.</p>';return}
+ let steps='',pivotRow=0;
+ steps+='<div class="step"><b>Initial augmented matrix</b><br>'+a.map(r=>'[ '+r.map(fmt).join(' &nbsp; ')+' ]').join('<br>')+'</div>';
+ for(let col=0;col<n&&pivotRow<n;col++){
+  let best=pivotRow;for(let r=pivotRow+1;r<n;r++)if(Math.abs(a[r][col])>Math.abs(a[best][col]))best=r;
+  if(Math.abs(a[best][col])<1e-10)continue;
+  if(best!==pivotRow){[a[best],a[pivotRow]]=[a[pivotRow],a[best]];steps+=`<div class="step"><b>Swap rows:</b> R${pivotRow+1} ↔ R${best+1}<br>${a.map(r=>'[ '+r.map(fmt).join(' &nbsp; ')+' ]').join('<br>')}</div>`}
+  const pivot=a[pivotRow][col];
+  for(let j=col;j<=n;j++)a[pivotRow][j]/=pivot;
+  steps+=`<div class="step"><b>Make pivot 1:</b> R${pivotRow+1} → R${pivotRow+1} / ${fmt(pivot)}<br>${a.map(r=>'[ '+r.map(fmt).join(' &nbsp; ')+' ]').join('<br>')}</div>`;
+  for(let r=pivotRow+1;r<n;r++){
+   const factor=a[r][col];if(Math.abs(factor)<1e-10)continue;
+   for(let j=col;j<=n;j++)a[r][j]-=factor*a[pivotRow][j];
+   steps+=`<div class="step"><b>Eliminate below pivot:</b> R${r+1} → R${r+1} − (${fmt(factor)})R${pivotRow+1}<br>${a.map(row=>'[ '+row.map(fmt).join(' &nbsp; ')+' ]').join('<br>')}</div>`;
+  }
+  pivotRow++;
+ }
+ let rank=0;for(const r of a)if(r.slice(0,n).some(x=>Math.abs(x)>1e-8))rank++;
+ const inconsistent=a.some(r=>r.slice(0,n).every(x=>Math.abs(x)<1e-8)&&Math.abs(r[n])>1e-8);
+ let conclusion='';
+ if(inconsistent)conclusion='<p class="error"><b>No solution.</b> The system is inconsistent.</p>';
+ else if(rank<n)conclusion='<p class="error"><b>Infinitely many solutions.</b> There are free variables, so the system does not have a unique answer.</p>';
+ else{
+  const x=Array(n).fill(0);
+  for(let i=n-1;i>=0;i--){let lead=a[i].findIndex((v,j)=>j<n&&Math.abs(v)>1e-8);if(lead<0)continue;let sum=a[i][n];for(let j=lead+1;j<n;j++)sum-=a[i][j]*x[j];x[lead]=sum/a[i][lead]}
+  conclusion='<p><b>Final answer:</b></p>'+x.map((v,i)=>`<span class="solution">${String.fromCharCode(120+i)} = ${fmt(v)}</span>`).join('');
+ }
+ output.innerHTML='<h2>3. Solution and working</h2>'+steps+'<div class="step">'+conclusion+'</div>';
+}
+document.getElementById('build').addEventListener('click',()=>build());
+document.getElementById('solve').addEventListener('click',solve);
+document.getElementById('example').addEventListener('click',()=>{sizeEl.value='3';build([[2,1,-1,8],[-3,-1,2,-11],[-2,1,2,-3]])});
+document.getElementById('clear').addEventListener('click',()=>build());
+sizeEl.addEventListener('change',()=>build());
+build();
+</script>
+</body>
+</html>
